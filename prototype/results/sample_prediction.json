@@ -1,0 +1,28 @@
+{
+  "input": {
+    "prior_gpa": 73.0,
+    "avg_quiz_score": 68.0,
+    "assignment_avg": 71.0,
+    "submission_rate": 0.78,
+    "avg_days_before_deadline": 0.5,
+    "video_completion": 0.55,
+    "forum_posts": 2.0,
+    "logins_per_week": 3.4,
+    "time_on_task_min": 29.0,
+    "attempts_avg": 2.6,
+    "late_submissions": 3.0,
+    "self_efficacy": 2.9
+  },
+  "risk_level": "high",
+  "confidence": 0.542,
+  "probabilities": {
+    "high": 0.542,
+    "low": 0.02,
+    "medium": 0.438
+  },
+  "recommendation": {
+    "action": "human_review",
+    "difficulty_delta": 0,
+    "message": "Низька впевненість моделі — рішення передається ментору."
+  }
+}

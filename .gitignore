@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+reports/GameCraft_AI_project.zip
+Thumbs.db
+.DS_Store
