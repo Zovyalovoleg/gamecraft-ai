@@ -21,8 +21,10 @@
     "medium": 0.438
   },
   "recommendation": {
-    "action": "human_review",
+    "action": "reject_low_confidence",
+    "mode": "rejected",
+    "proposed_action": null,
     "difficulty_delta": 0,
-    "message": "Низька впевненість моделі — рішення передається ментору."
+    "message": "Низька впевненість моделі — результат не використовується, рівень не змінюється, випадок позначено для ментора."
   }
 }

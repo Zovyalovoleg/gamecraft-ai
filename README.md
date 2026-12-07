@@ -66,9 +66,18 @@
   "risk_level": "medium",
   "confidence": 0.64,
   "top_features": ["submission_rate", "assignment_avg", "late_submissions"],
-  "recommendation": {"action": "keep_with_hint", "difficulty_delta": 0}
+  "recommendation": {
+    "action": "mentor_review",
+    "mode": "review",
+    "proposed_action": "keep_with_hint",
+    "difficulty_delta": 0
+  }
 }
 ```
+
+Порогові правила (`recommend()`): `confidence ≥ 0,80` — автоматично (для `high`
+зниження складності — вже з 0,70); `0,55–0,79` — пропозиція йде ментору
+(`mentor_review`); `< 0,55` — результат не використовується (`reject_low_confidence`).
 
 ## Prototype
 
@@ -78,7 +87,7 @@
 - `train_model()` — навчання Random Forest зі стратифікованим поділом;
 - `evaluate()` — accuracy, macro-F1, precision/recall/F1 за класами, матриця помилок;
 - `recommend()` — гібридне правило «ризик + впевненість → дія»;
-- `evaluate_test_cases()` — 17 контрольних прикладів, включно з межовими.
+- `evaluate_test_cases()` — 17 контрольних прикладів: 6 типових, 6 межових, 5 суперечливих.
 
 Notebook-версія: `notebooks/gamecraft_ai_prototype.ipynb`.
 
@@ -101,7 +110,9 @@ python prototype/prototype.py
 
 Контрольні приклади: 16 із 17 збіглися з очікуваним результатом; єдиний
 розбіг — суперечливий профіль із `confidence = 0,542`, який за правилами
-передається людині, а не застосовується автоматично.
+не застосовується (`reject_low_confidence`). Режими для 17 прикладів:
+7 автоматично, 8 на рев’ю ментора, 2 відхилено. На тестовій вибірці
+автоматично застосовується 37 % рішень із часткою помилок 6,8 %.
 
 Найважливіші ознаки: `submission_rate`, `assignment_avg`, `late_submissions`.
 

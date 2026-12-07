@@ -208,35 +208,68 @@ def plot_importances(model, path: Path) -> pd.DataFrame:
     return imp.sort_values("importance", ascending=False)
 
 
+# Порогові правила використання результату (DP-04, ПР-7):
+#   confidence >= 0.80        -> рішення застосовується автоматично;
+#   0.55 <= confidence < 0.80 -> пропозиція йде в чергу рев'ю ментора;
+#   confidence < 0.55         -> результат не використовується, рівень не змінюється.
+# Асиметричне правило: зниження складності для high дозволене автоматично
+# вже з confidence >= 0.70 (пропуск студента з високим ризиком дорожчий).
+AUTO_THRESHOLD = 0.80
+REVIEW_THRESHOLD = 0.55
+HIGH_AUTO_THRESHOLD = 0.70
+
+BASE_ACTIONS = {
+    "high": ("simplify_and_escalate", -1,
+             "Знизити складність на один рівень і призначити зустріч з ментором."),
+    "medium": ("keep_with_hint", 0,
+               "Залишити поточний рівень, додати підказку та проміжний чекпоінт."),
+    "low": ("increase_difficulty", 1,
+            "Підвищити складність на один рівень і запропонувати бонусне завдання."),
+}
+
+
 def recommend(risk: str, confidence: float) -> dict:
-    """Гібридне правило: модель визначає ризик, правила — дію."""
-    if confidence < 0.55:
+    """Гібридне правило: модель визначає ризик, правила — дію та режим контролю."""
+    if confidence < REVIEW_THRESHOLD:
         return {
-            "action": "human_review",
+            "action": "reject_low_confidence",
+            "mode": "rejected",
+            "proposed_action": None,
             "difficulty_delta": 0,
-            "message": "Низька впевненість моделі — рішення передається ментору.",
+            "message": "Низька впевненість моделі — результат не використовується, "
+                       "рівень не змінюється, випадок позначено для ментора.",
         }
-    if risk == "high":
+    action, delta, message = BASE_ACTIONS[risk]
+    auto = confidence >= AUTO_THRESHOLD or (
+        risk == "high" and confidence >= HIGH_AUTO_THRESHOLD
+    )
+    if auto:
         return {
-            "action": "simplify_and_escalate",
-            "difficulty_delta": -1,
-            "message": "Знизити складність на один рівень і призначити зустріч з ментором.",
-        }
-    if risk == "medium":
-        return {
-            "action": "keep_with_hint",
-            "difficulty_delta": 0,
-            "message": "Залишити поточний рівень, додати підказку та проміжний чекпоінт.",
+            "action": action,
+            "mode": "auto",
+            "proposed_action": action,
+            "difficulty_delta": delta,
+            "message": message,
         }
     return {
-        "action": "increase_difficulty",
-        "difficulty_delta": 1,
-        "message": "Підвищити складність на один рівень і запропонувати бонусне завдання.",
+        "action": "mentor_review",
+        "mode": "review",
+        "proposed_action": action,
+        "difficulty_delta": 0,
+        "message": f"Пропозиція «{action}» передана ментору на підтвердження; "
+                   "до рішення завдання видається на поточному рівні.",
     }
 
 
+def format_action(rec: dict) -> str:
+    """Короткий запис дії для таблиць звітів."""
+    if rec["mode"] == "review":
+        return f"mentor_review ({rec['proposed_action']})"
+    return rec["action"]
+
+
 def evaluate_test_cases(model) -> pd.DataFrame:
-    """12 контрольних прикладів, включно з межовими та проблемними."""
+    """17 контрольних прикладів: 6 типових, 6 межових, 5 суперечливих."""
     cases = [
         # (prior_gpa, quiz, assignment, submission, days, video, forum, logins, time, attempts, late, self_eff, expected)
         (91, 95, 93, 1.0, 5.0, 0.95, 18, 7.2, 65, 1.1, 0, 4.8, "low"),
@@ -277,7 +310,8 @@ def evaluate_test_cases(model) -> pd.DataFrame:
                 "predicted": pred,
                 "confidence": round(conf, 3),
                 "correct": "так" if pred == c[-1] else "ні",
-                "recommended_action": rec["action"],
+                "recommended_action": format_action(rec),
+                "mode": rec["mode"],
             }
         )
     return pd.DataFrame(rows)
